@@ -1,6 +1,9 @@
 import { test as base, expect } from '@playwright/test';
 import { ApiClient } from './api/client';
 import { buildUser, type NewUser } from './data/user';
+import { CartPage } from './pages/CartPage';
+import { LoginPage } from './pages/LoginPage';
+import { ProductsPage } from './pages/ProductsPage';
 
 /**
  * Domaines tiers bloqués dans les tests UI :
@@ -15,6 +18,9 @@ interface Fixtures {
   api: ApiClient;
   /** Utilisateur créé par l'API avant le test et supprimé après, quel que soit le résultat. */
   apiUser: NewUser;
+  loginPage: LoginPage;
+  productsPage: ProductsPage;
+  cartPage: CartPage;
 }
 
 export const test = base.extend<Fixtures>({
@@ -42,6 +48,18 @@ export const test = base.extend<Fixtures>({
       password: user.password,
     });
     expect(deleted.body.responseCode, 'suppression du compte de test').toBe(200);
+  },
+
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+  },
+
+  productsPage: async ({ page }, use) => {
+    await use(new ProductsPage(page));
+  },
+
+  cartPage: async ({ page }, use) => {
+    await use(new CartPage(page));
   },
 });
 

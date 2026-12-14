@@ -32,6 +32,8 @@ Titres des tests en français, décrivant le comportement attendu ; identifiants
 
 - Page objects légers : une classe par page, `constructor(private readonly page: Page)`, locators en
   propriétés `readonly`, méthodes pour les actions métier. **Les assertions restent dans les tests.**
+- Chaque page étend `BasePage` et expose `goto()`, qui passe par `open()` : relance sur 503, comme le client API.
+  Ne jamais appeler `page.goto` directement dans un test.
 - Priorité des sélecteurs : `getByTestId` (attribut `data-qa`) > `getByRole` / `getByLabel` / `getByPlaceholder`
   > texte > CSS en dernier recours, commenté.
 - Interdits : `waitForTimeout`, `force: true` sans justification, sélecteurs positionnels (`nth`) sans commentaire.
