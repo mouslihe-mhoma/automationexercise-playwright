@@ -6,8 +6,9 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: isCI,
-  // Le site public renvoie parfois des 503 « heavy load » : on relance en CI seulement,
-  // pour qu'en local un échec reste visible du premier coup.
+  // Les 503 « heavy load » sont déjà relancés de façon ciblée (client API, src/network/site-traffic.ts).
+  // Ces relances de tests entiers sont un dernier filet pour les autres incidents passagers, en CI seulement :
+  // en local, un échec reste visible du premier coup.
   retries: isCI ? 2 : 0,
   // Site partagé et lent (~2 s par requête) : on limite la charge qu'on lui impose.
   workers: isCI ? 2 : 4,
@@ -20,7 +21,9 @@ export default defineConfig({
     baseURL: 'https://automationexercise.com',
     // Le site expose des attributs data-qa : page.getByTestId('login-email') les cible directement.
     testIdAttribute: 'data-qa',
-    trace: 'on-first-retry',
+    // Trace conservée pour tout test en échec, même sans relance (local, ou --retries=0 comme dans la skill).
+    // Pour les tests API, elle contient le détail des requêtes et des réponses.
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
