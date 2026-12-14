@@ -24,7 +24,9 @@ const RETRY_DELAY_MS = 2_000;
  * Client minimal pour l'API de automationexercise.com. Il gère les particularités du site :
  * - paramètres envoyés en form-urlencoded (un corps JSON est ignoré par le serveur) ;
  * - Content-Type `text/html` alors que le corps est du JSON : on parse le texte nous-mêmes ;
- * - HTTP 503 « heavy load » ponctuels : relance uniquement sur ce code, tracée dans le rapport.
+ * - HTTP 503 « heavy load » ponctuels : relance uniquement sur ce code, tracée dans le rapport ;
+ * - réponse non JSON (page anti-robot, accès refusé, 503 persistant) : message qui dit si l'échec vient du
+ *   site plutôt que d'une régression, et page reçue jointe au rapport.
  */
 export class ApiClient {
   constructor(
