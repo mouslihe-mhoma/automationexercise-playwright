@@ -65,7 +65,8 @@ CLAUDE.md            conventions du projet, lues par l'agent
   pour le navigateur, au niveau réseau (`src/network/site-traffic.ts`). Plus 2 relances Playwright en CI.
 - **Publicités, modale de consentement et images produits** : bloquées dans le navigateur de test. Les images
   (~34 par page) sont inutiles aux tests et bloquer leur chargement allège la charge imposée au site.
-- **Page HTML ponctuelle à la place de l'API sur les machines de CI** (probablement une protection anti-robot) :
+- **Page HTML ou accès refusé (HTTP 403) ponctuels à la place de l'API sur les machines de CI** (protection
+  anti-robot) :
   message d'erreur explicite indiquant que ce n'est pas une régression, page complète jointe au rapport.
 - **Site partagé par tous ses visiteurs** : emails uniques à chaque exécution, comptes supprimés après chaque test.
 

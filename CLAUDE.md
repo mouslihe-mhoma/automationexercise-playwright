@@ -30,7 +30,8 @@ Titres des tests en français, décrivant le comportement attendu ; identifiants
 - Passer par la fixture `api` : elle envoie les paramètres en form-urlencoded (un corps JSON est ignoré),
   parse le JSON malgré le `Content-Type: text/html`, et relance sur 503 « heavy load ».
 - Vérifier les **données** quand c'est pertinent (contenu, cohérence), pas seulement la forme de la réponse.
-- Une erreur « page HTML au lieu de la réponse JSON » ou « site surchargé (HTTP 503) après N tentatives »
+- Une erreur « page HTML au lieu de la réponse JSON », « accès refusé par le site (HTTP 403) » ou
+  « site surchargé (HTTP 503) après N tentatives »
   signale une indisponibilité du site (anti-robot, surcharge), pas une régression : la signaler, ne jamais
   modifier le test ni ajouter de relance pour la contourner.
 

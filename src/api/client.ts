@@ -81,8 +81,9 @@ export class ApiClient {
   }
 }
 
+// « one moment, please » : titre de la page anti-robot observée sur les machines de CI GitHub.
 const CHALLENGE_MARKERS =
-  /captcha|challenge|just a moment|verify you are human|are you a robot|cf-chl/i;
+  /captcha|challenge|just a moment|one moment, please|verify you are human|are you a robot|cf-chl/i;
 
 /**
  * Construit un message d'erreur qui distingue une indisponibilité du site d'une vraie régression.
@@ -99,6 +100,16 @@ export function explainNonJsonResponse(
 
   if (httpStatus === 503) {
     return `${request} : site surchargé (HTTP 503) après ${attempts} tentative(s) ; ${notARegression}.`;
+  }
+
+  // L'API est publique et sans authentification : un 403 ou un 429 sans JSON signifie que le site refuse
+  // l'accès à la machine qui lance les tests (protection anti-robot, limitation de débit), observé en CI.
+  if (httpStatus === 403 || httpStatus === 429) {
+    const reason = httpStatus === 403 ? 'accès refusé' : 'trop de requêtes';
+    return (
+      `${request} : ${reason} par le site (HTTP ${httpStatus}), probablement une protection anti-robot ` +
+      `ou une limitation de débit visant la machine de test (fréquent en CI) ; ${notARegression}.`
+    );
   }
 
   // Une erreur serveur (5xx hors 503) peut être une vraie régression : message générique dans ce cas.
