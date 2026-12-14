@@ -11,7 +11,7 @@ export class ProductsPage extends BasePage {
   }
 
   async goto(): Promise<void> {
-    await this.open('/products');
+    await this.page.goto('/products');
   }
 
   /** Carte d'un produit, retrouvée par son nom exact. */

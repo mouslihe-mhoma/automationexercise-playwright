@@ -4,14 +4,7 @@ import { buildUser, type NewUser } from './data/user';
 import { CartPage } from './pages/CartPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProductsPage } from './pages/ProductsPage';
-
-/**
- * Domaines tiers bloqués dans les tests UI :
- * - googlesyndication / doubleclick : publicités et vignettes plein écran qui masquent la page ;
- * - fundingchoicesmessages : modale de consentement RGPD qui bloque toute interaction.
- * Les bloquer évite de dépendre du texte de la modale (variable selon la langue et la région).
- */
-const BLOCKED_HOSTS = /googlesyndication\.com|doubleclick\.net|fundingchoicesmessages\.google\.com/;
+import { setUpSiteTraffic } from './network/site-traffic';
 
 interface Fixtures {
   /** Client API prêt à l'emploi (form-urlencoded, parsing JSON, retry sur 503). */
@@ -25,8 +18,11 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   context: async ({ context }, use) => {
-    await context.route(BLOCKED_HOSTS, (route) => route.abort());
+    // Relance sur 503, blocage des images produits, des pubs et de la modale de consentement.
+    await setUpSiteTraffic(context);
     await use(context);
+    // Une requête encore en cours de relance à la fin du test ne doit pas faire échouer le teardown.
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
   },
 
   api: async ({ request }, use) => {

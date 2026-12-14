@@ -11,7 +11,7 @@ export class CartPage extends BasePage {
   }
 
   async goto(): Promise<void> {
-    await this.open('/view_cart');
+    await this.page.goto('/view_cart');
   }
 
   /** Cellules d'une ligne du panier, retrouvée par le nom exact du produit. */
