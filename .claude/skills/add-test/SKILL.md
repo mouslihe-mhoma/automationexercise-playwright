@@ -25,8 +25,10 @@ Suis les étapes dans l'ordre. **N'écris aucun fichier de test avant l'étape 4
 **Route API**
 
 - Lis sa description sur https://automationexercise.com/api_list (méthode, paramètres, réponse attendue).
-- Appelle-la réellement (curl ou script jetable hors du repo) : un appel nominal et au moins deux appels en erreur
-  (paramètre manquant, valeur invalide, mauvaise méthode).
+- Appelle-la réellement avec un script Node jetable hors du repo (`fetch`, UTF-8 garanti ; curl sous Windows peut
+  corrompre les accents) : un appel nominal et au moins deux appels en erreur (paramètre manquant, valeur invalide,
+  mauvaise méthode).
+- Un 503 « heavy load » ou une page HTML pendant l'analyse n'est pas un résultat : relance l'appel avant de conclure.
 - Relève pour chaque appel : code HTTP, `responseCode`, `message`, forme du corps.
 - Signale tout écart avec la documentation : c'est souvent là que se trouve le cas de test le plus utile.
 
@@ -56,22 +58,34 @@ Attends sa réponse. Ne choisis pas à sa place.
 - Importe `test` et `expect` depuis `src/fixtures.ts`.
 - **API** : fixture `api` ; asserte `body.responseCode` ET `body.message` (ou les données) ; vérifie le contenu,
   pas seulement la forme.
+- **Listes** (résultats de recherche, catalogue, panier…) : vérifie les deux sens, rien en trop ET rien de
+  manquant. Calcule le résultat attendu à partir d'une source (ex. `GET /api/productsList`) plutôt que de
+  seulement contrôler chaque élément reçu : une liste incomplète mais pertinente passerait sinon.
 - **UI** : crée ou complète le page object dans `src/pages/` et déclare-le en fixture dans `src/fixtures.ts`
   (seule modification autorisée de ce fichier) ; sélecteurs selon la priorité de `CLAUDE.md` ;
   assertions web-first (`toBeVisible`, `toHaveText`…) dans le test, jamais dans le page object.
-- Données : `buildUser()` et fixture `apiUser` ; tout ce qui est créé doit être supprimé.
+- **Assertions positives** : vérifie un élément qui n'existe que dans l'état attendu (ex. lien « Logout » après
+  connexion) plutôt qu'une absence (`toBeHidden`), vraie aussi sur une page d'erreur.
+- Données : selon `CLAUDE.md` (fixture `apiUser` en général ; création dans le test et suppression en
+  `afterEach` si la création est l'objet du test). Tout ce qui est créé doit être supprimé.
 - Utilise `test.step()` pour découper un scénario de plus de 3 actions : le rapport reste lisible.
 - Si tu as besoin de modifier autre chose (config, client API, dépendance), **demande d'abord**.
 
 ## 5. Vérifier
 
 1. `npm run typecheck` et `npm run lint` : zéro erreur.
-2. `npx playwright test <fichier> --repeat-each=3` : 3 passages sur 3.
-3. **Le test sait échouer** : modifie temporairement la valeur attendue principale, relance, constate l'échec
-   et la lisibilité du message, puis annule la modification. Un test qui ne peut pas échouer ne protège rien.
-4. Si un passage échoue, cherche la cause (trace : `npx playwright show-trace`) et corrige-la.
-   N'ajoute jamais `waitForTimeout` ni de retry pour masquer le problème. Un 503 relancé par le client est
-   normal ; un 503 qui épuise les tentatives est une indisponibilité du site, à signaler et non à contourner.
+2. `npx playwright test <fichier> --repeat-each=3 --retries=0` : 3 passages sur 3.
+3. **En mode CI** : relance la même commande avec la variable `CI=1` (PowerShell : `$env:CI='1'`, puis
+   `Remove-Item Env:CI`). La config CI change les workers et le parallélisme : un test stable en local peut y
+   échouer (vécu sur le panier). Garde `--retries=0` : les relances de la CI masqueraient l'instabilité.
+4. **Le test sait échouer** : pour **chaque** assertion ajoutée, modifie temporairement la valeur attendue (ou
+   place l'assertion là où elle doit être fausse), relance, constate l'échec et la lisibilité du message, puis
+   annule la modification. Pour une liste, vérifie les deux sens (un élément en trop, un élément manquant).
+   Un test qui ne peut pas échouer ne protège rien.
+5. Si un passage échoue, cherche la cause (trace : `npx playwright show-trace`) et corrige-la.
+   N'ajoute jamais `waitForTimeout` ni de retry pour masquer le problème. Un 503 relancé est normal ; un 503
+   qui épuise les tentatives ou une « page HTML au lieu de la réponse JSON » est une indisponibilité du site,
+   à signaler et non à contourner.
 
 ## 6. Rendre compte
 
