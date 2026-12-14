@@ -34,7 +34,8 @@ Suis les étapes dans l'ordre. **N'écris aucun fichier de test avant l'étape 4
 
 **Fonctionnalité UI**
 
-- Ouvre la page avec le MCP Playwright (ou lis son HTML si le MCP n'est pas disponible).
+- Ouvre la page avec le MCP Playwright (ou lis son HTML si le MCP n'est pas disponible). Ce navigateur n'utilise
+  pas nos fixtures : la modale de consentement et les pubs y apparaissent, mais sont bloquées dans les tests.
 - Relève le parcours utilisateur, les attributs `data-qa`, les messages affichés, les éléments dupliqués ou cachés.
 - Identifie les sources d'instabilité : chargements lents, modales, éléments au survol, données partagées.
 - Repère les données à préparer et si elles peuvent l'être par l'API.
@@ -69,11 +70,13 @@ Attends sa réponse. Ne choisis pas à sa place.
 - Données : selon `CLAUDE.md` (fixture `apiUser` en général ; création dans le test et suppression en
   `afterEach` si la création est l'objet du test). Tout ce qui est créé doit être supprimé.
 - Utilise `test.step()` pour découper un scénario de plus de 3 actions : le rapport reste lisible.
-- Si tu as besoin de modifier autre chose (config, client API, dépendance), **demande d'abord**.
+- Si tu as besoin de modifier autre chose, vérifie la liste « À ne pas faire sans accord » de `CLAUDE.md`
+  (code commun, configuration de l'agent et des outils, dépendances) et **demande d'abord**.
 
 ## 5. Vérifier
 
-1. `npm run typecheck` et `npm run lint` : zéro erreur.
+1. `npm run typecheck` et `npm run lint` : zéro erreur. Puis `npm run format` et `npm run format:check` : la CI
+   vérifie aussi le format.
 2. `npx playwright test <fichier> --repeat-each=3 --retries=0` : 3 passages sur 3.
 3. **En mode CI** : relance la même commande avec la variable `CI=1` (PowerShell : `$env:CI='1'`, puis
    `Remove-Item Env:CI`). La config CI change les workers et le parallélisme : un test stable en local peut y
@@ -82,10 +85,11 @@ Attends sa réponse. Ne choisis pas à sa place.
    place l'assertion là où elle doit être fausse), relance, constate l'échec et la lisibilité du message, puis
    annule la modification. Pour une liste, vérifie les deux sens (un élément en trop, un élément manquant).
    Un test qui ne peut pas échouer ne protège rien.
-5. Si un passage échoue, cherche la cause (trace : `npx playwright show-trace`) et corrige-la.
-   N'ajoute jamais `waitForTimeout` ni de retry pour masquer le problème. Un 503 relancé est normal ; un 503
-   qui épuise les tentatives ou une « page HTML au lieu de la réponse JSON » est une indisponibilité du site,
-   à signaler et non à contourner.
+5. Si un passage échoue, cherche la cause et corrige-la. La trace est conservée pour tout test en échec
+   (`npx playwright show-trace test-results/<test>/trace.zip`) ; les annotations sont dans le rapport
+   (`npm run report`). N'ajoute jamais `waitForTimeout` ni de retry pour masquer le problème. Un 503 relancé
+   est normal ; une indisponibilité du site (messages d'erreur API et annotations UI listés dans `CLAUDE.md`)
+   est à signaler, jamais à contourner.
 
 ## 6. Rendre compte
 
