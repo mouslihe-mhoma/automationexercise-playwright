@@ -2,6 +2,8 @@
 
 Tests d'interface et d'API de [automationexercise.com](https://automationexercise.com) avec Playwright et TypeScript.
 
+La démarche et le travail avec l'agent IA sont décrits dans [`DEMARCHE.md`](DEMARCHE.md).
+
 ## Prérequis
 
 - Node.js 20 ou plus
@@ -16,24 +18,25 @@ npx playwright install chromium
 
 ## Lancer les tests
 
-| Commande                            | Effet                                    |
-| ----------------------------------- | ---------------------------------------- |
-| `npm test`                          | Tous les tests                           |
-| `npm run test:api`                  | Tests d'API uniquement (sans navigateur) |
-| `npm run test:ui`                   | Tests d'interface uniquement             |
-| `npx playwright test --headed`      | Voir le navigateur pendant l'exécution   |
-| `npm run report`                    | Ouvrir le dernier rapport HTML           |
-| `npm run typecheck && npm run lint` | Vérifications statiques                  |
+| Commande                       | Effet                                    |
+| ------------------------------ | ---------------------------------------- |
+| `npm test`                     | Tous les tests                           |
+| `npm run test:api`             | Tests d'API uniquement (sans navigateur) |
+| `npm run test:ui`              | Tests d'interface uniquement             |
+| `npx playwright test --headed` | Voir le navigateur pendant l'exécution   |
+| `npm run report`               | Ouvrir le dernier rapport HTML           |
+| `npm run typecheck`            | Vérification des types                   |
+| `npm run lint`                 | Lint (dont les règles Playwright)        |
 
 ## Ce qui est testé
 
-| Fichier                            | Test                                                                                          | Type              |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------------- |
-| `tests/api/products-list.spec.ts`  | POST sur la liste des produits est refusé (`responseCode` 405)                                | API, négatif      |
-| `tests/api/search-product.spec.ts` | La recherche ne renvoie que des produits pertinents (`jean`, `top`, `tshirt`)                 | API, nominal      |
-| `tests/api/account.spec.ts`        | Cycle de vie d'un compte : création, consultation, connexion, suppression, compte introuvable | API, bout en bout |
-| `tests/ui/login.spec.ts`           | Un utilisateur créé par l'API se connecte et voit son nom                                     | UI                |
-| `tests/ui/cart.spec.ts`            | Panier : produits, prix, quantité cumulée et totaux                                           | UI                |
+| Fichier                            | Test                                                                                                           | Type              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `tests/api/products-list.spec.ts`  | POST sur la liste des produits est refusé (`responseCode` 405)                                                 | API, négatif      |
+| `tests/api/search-product.spec.ts` | La recherche renvoie exactement les produits du catalogue qui correspondent au terme (`jean`, `top`, `tshirt`) | API, nominal      |
+| `tests/api/account.spec.ts`        | Cycle de vie d'un compte : création, consultation, connexion, suppression, compte introuvable                  | API, bout en bout |
+| `tests/ui/login.spec.ts`           | Un utilisateur créé par l'API se connecte et voit son nom                                                      | UI                |
+| `tests/ui/cart.spec.ts`            | Panier : produits, prix, quantité cumulée et total par ligne                                                   | UI                |
 
 ## Structure
 
@@ -43,7 +46,7 @@ src/
   data/              fabriques de données (utilisateur unique, prix)
   network/           trafic du navigateur de test (relance sur 503, blocages)
   pages/             page objects (BasePage, LoginPage, ProductsPage, CartPage)
-  fixtures.ts        fixtures Playwright : api, apiUser, page objects, blocage des pubs
+  fixtures.ts        fixtures Playwright : api, apiUser, page objects, navigateur préparé (network/)
 tests/
   api/               projet Playwright « api »
   ui/                projet Playwright « ui » (Chrome)
@@ -62,6 +65,8 @@ CLAUDE.md            conventions du projet, lues par l'agent
   pour le navigateur, au niveau réseau (`src/network/site-traffic.ts`). Plus 2 relances Playwright en CI.
 - **Publicités, modale de consentement et images produits** : bloquées dans le navigateur de test. Les images
   (~34 par page) sont inutiles aux tests et bloquer leur chargement allège la charge imposée au site.
+- **Page HTML ponctuelle à la place de l'API sur les machines de CI** (probablement une protection anti-robot) :
+  message d'erreur explicite indiquant que ce n'est pas une régression, page complète jointe au rapport.
 - **Site partagé par tous ses visiteurs** : emails uniques à chaque exécution, comptes supprimés après chaque test.
 
 ## Intégration continue
