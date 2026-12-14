@@ -30,6 +30,7 @@ Sous Linux, ajouter `--with-deps` pour installer aussi les bibliothèques systè
 | `npm run report`               | Ouvrir le dernier rapport HTML           |
 | `npm run typecheck`            | Vérification des types                   |
 | `npm run lint`                 | Lint (dont les règles Playwright)        |
+| `npm run format`               | Formatage (la CI vérifie le format)      |
 
 ## Ce qui est testé
 
@@ -47,7 +48,7 @@ Sous Linux, ajouter `--with-deps` pour installer aussi les bibliothèques systè
 src/
   api/client.ts      client API (form-urlencoded, parsing JSON, relance sur 503)
   data/              fabriques de données (utilisateur unique, prix)
-  network/           trafic du navigateur de test (relance sur 503, blocages)
+  network/           trafic du navigateur de test (relance sur 503, blocages, signalement des pannes du site)
   pages/             page objects (BasePage, LoginPage, ProductsPage, CartPage)
   fixtures.ts        fixtures Playwright : api, apiUser, page objects, navigateur préparé (network/)
 tests/
@@ -55,6 +56,7 @@ tests/
   ui/                projet Playwright « ui » (Chrome)
 .github/workflows/   intégration continue
 .claude/             configuration de l'agent IA (skill add-test, permissions)
+.mcp.json            serveur MCP Playwright de l'agent (version fixée)
 CLAUDE.md            conventions du projet, lues par l'agent
 ```
 
@@ -66,11 +68,13 @@ CLAUDE.md            conventions du projet, lues par l'agent
 - **Surcharge ponctuelle (HTTP 503 « heavy load »)**, sur l'API, les pages, les formulaires et les appels AJAX :
   relance ciblée sur ce seul code (3 tentatives, tracées dans le rapport sous `retry-503`) dans `ApiClient` et,
   pour le navigateur, au niveau réseau (`src/network/site-traffic.ts`). Plus 2 relances Playwright en CI.
+  Si les 3 tentatives échouent, ou en cas de coupure réseau, le rapport l'indique (`site-indisponible`,
+  `erreur-reseau`).
 - **Publicités, modale de consentement et images produits** : bloquées dans le navigateur de test. Les images
   (~34 par page) sont inutiles aux tests et bloquer leur chargement allège la charge imposée au site.
-- **Page HTML ou accès refusé (HTTP 403) ponctuels à la place de l'API sur les machines de CI** (protection
-  anti-robot) :
-  message d'erreur explicite indiquant que ce n'est pas une régression, page complète jointe au rapport.
+- **Page anti-robot ou accès refusé (HTTP 403) ponctuels, surtout sur les machines de CI** : côté API, message
+  d'erreur explicite indiquant que ce n'est pas une régression, page complète jointe au rapport ; côté navigateur,
+  annotation `site-indisponible` dans le rapport. Une relance du job suffit en général.
 - **Site partagé par tous ses visiteurs** : emails uniques à chaque exécution, comptes supprimés après chaque test.
 
 ## Intégration continue
@@ -94,4 +98,4 @@ Le dépôt contient une skill Claude Code : [`.claude/skills/add-test/SKILL.md`]
 
 Elle analyse la cible sur le vrai site, propose plusieurs cas de test, **attend le choix de l'utilisateur**,
 automatise le cas retenu selon les conventions de [`CLAUDE.md`](CLAUDE.md), puis vérifie sa stabilité
-(3 passages) et sa capacité à échouer.
+(3 passages, y compris en mode CI) et sa capacité à échouer.
