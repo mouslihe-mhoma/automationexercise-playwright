@@ -7,6 +7,7 @@ export class ProductsPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
+    // Pas de data-qa ni de rôle « dialog » sur cette modale : on utilise son id, stable.
     this.addedModal = page.locator('#cartModal');
   }
 

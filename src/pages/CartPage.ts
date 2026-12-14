@@ -6,7 +6,8 @@ export class CartPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    // Pas de data-qa sur le panier : le tableau a un id stable, chaque ligne un id « product-<id> ».
+    // Pas de data-qa sur le panier : on part de l'id stable du tableau, puis line() retrouve une ligne
+    // par le lien portant le nom du produit.
     this.rows = page.locator('#cart_info_table tbody tr');
   }
 
