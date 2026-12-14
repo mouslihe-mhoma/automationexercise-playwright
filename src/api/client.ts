@@ -84,7 +84,8 @@ export class ApiClient {
 }
 
 // « one moment, please » : titre de la page anti-robot observée sur les machines de CI GitHub.
-const CHALLENGE_MARKERS =
+// Exportée : le navigateur de test (src/network/site-traffic.ts) reconnaît la même page.
+export const CHALLENGE_MARKERS =
   /captcha|challenge|just a moment|one moment, please|verify you are human|are you a robot|cf-chl/i;
 
 /**

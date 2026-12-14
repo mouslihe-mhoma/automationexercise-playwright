@@ -1,4 +1,5 @@
-import { test, type BrowserContext } from '@playwright/test';
+import { test, type APIResponse, type BrowserContext } from '@playwright/test';
+import { CHALLENGE_MARKERS } from '../api/client';
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 2_000;
@@ -48,6 +49,7 @@ export async function setUpSiteTraffic(context: BrowserContext): Promise<void> {
       }
 
       if (response.status() !== 503) {
+        await annotateChallengePage(response, `${method} ${url}`);
         await route.fulfill({ response });
         return;
       }
@@ -70,6 +72,23 @@ export async function setUpSiteTraffic(context: BrowserContext): Promise<void> {
   });
   await context.route(PRODUCT_PICTURES, (route) => route.abort());
   await context.route(THIRD_PARTY, (route) => route.abort());
+}
+
+/**
+ * La page anti-robot (« One moment, please... », vue en CI) arrive avec un HTTP 200 : rien ne la distingue
+ * d'une page normale, et le test échoue au bout de son délai sans explication. On la reconnaît à son titre
+ * (les pages du site s'intitulent « Automation Exercise… ») et on le signale dans le rapport, sans la contourner.
+ */
+async function annotateChallengePage(response: APIResponse, request: string): Promise<void> {
+  if (!response.headers()['content-type']?.includes('text/html')) return;
+  const title = (await response.text()).match(/<title>([^<]*)<\/title>/i)?.[1]?.trim();
+  if (title && CHALLENGE_MARKERS.test(title)) {
+    annotate(
+      'site-indisponible',
+      `${request} : page anti-robot reçue à la place de la page du site (titre « ${title} ») ; ` +
+        "l'échec qui suit vient du site, pas d'une régression",
+    );
+  }
 }
 
 /** Ajoute une annotation au rapport du test en cours (ignorée si aucun test n'est en cours, ex. teardown). */
