@@ -8,10 +8,14 @@ import type { Locator, Page } from '@playwright/test';
 export abstract class BasePage {
   /** Lien d'en-tête « Logged in as <nom> », présent uniquement une fois connecté. */
   readonly loggedInAs: Locator;
+  /** Lien « Logout » de l'en-tête, présent uniquement une fois connecté. */
+  readonly logoutLink: Locator;
 
   constructor(protected readonly page: Page) {
+    const menu = page.locator('.shop-menu');
     // Le texte du lien commence par un espace (après l'icône) : pas d'ancrage « ^ » possible.
-    this.loggedInAs = page.locator('.shop-menu').getByText('Logged in as');
+    this.loggedInAs = menu.getByText('Logged in as');
+    this.logoutLink = menu.getByRole('link', { name: 'Logout' });
   }
 
   /** Ouvre la page. */
