@@ -70,10 +70,49 @@ export class ApiClient {
       try {
         return { httpStatus, body: JSON.parse(text) as T };
       } catch {
-        throw new Error(
-          `${method} ${path} : réponse non JSON (HTTP ${httpStatus}) : ${text.slice(0, 200)}`,
-        );
+        // La page complète est jointe au rapport pour pouvoir l'analyser après coup.
+        await test.info().attach(`reponse-non-json ${method} ${path}`, {
+          body: text,
+          contentType: 'text/plain',
+        });
+        throw new Error(explainNonJsonResponse(`${method} ${path}`, httpStatus, text, attempt));
       }
     }
   }
+}
+
+const CHALLENGE_MARKERS =
+  /captcha|challenge|just a moment|verify you are human|are you a robot|cf-chl/i;
+
+/**
+ * Construit un message d'erreur qui distingue une indisponibilité du site d'une vraie régression.
+ * Exportée pour être testable indépendamment du réseau.
+ */
+export function explainNonJsonResponse(
+  request: string,
+  httpStatus: number,
+  text: string,
+  attempts: number,
+): string {
+  const notARegression =
+    "la requête n'a pas atteint l'API : ce n'est pas une régression fonctionnelle";
+
+  if (httpStatus === 503) {
+    return `${request} : site surchargé (HTTP 503) après ${attempts} tentative(s) ; ${notARegression}.`;
+  }
+
+  // Une erreur serveur (5xx hors 503) peut être une vraie régression : message générique dans ce cas.
+  if (httpStatus < 500 && /^\s*<(!doctype html|html)/i.test(text)) {
+    const title = text.match(/<title>([^<]*)<\/title>/i)?.[1]?.trim();
+    const kind = CHALLENGE_MARKERS.test(text)
+      ? 'une page de protection anti-robot'
+      : 'probablement une page anti-robot ou de maintenance (fréquent sur les machines de CI)';
+    return (
+      `${request} : le site a renvoyé une page HTML au lieu de la réponse JSON de l'API ` +
+      `(HTTP ${httpStatus}${title ? `, titre « ${title} »` : ''}), ${kind} ; ${notARegression}. ` +
+      `Page complète jointe au rapport.`
+    );
+  }
+
+  return `${request} : réponse non JSON (HTTP ${httpStatus}) : ${text.slice(0, 200)}`;
 }
