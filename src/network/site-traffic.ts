@@ -30,23 +30,53 @@ const PRODUCT_PICTURES = /^https:\/\/automationexercise\.com\/get_product_pictur
  */
 export async function setUpSiteTraffic(context: BrowserContext): Promise<void> {
   await context.route(SITE_DYNAMIC, async (route) => {
-    const { method, url } = { method: route.request().method(), url: route.request().url() };
+    const method = route.request().method();
+    const url = route.request().url();
     for (let attempt = 1; ; attempt++) {
-      // Les redirections sont suivies ici, pas par le navigateur : Playwright n'intercepte pas la requête
-      // qui suit une redirection, donc un 503 sur la page cible (ex. l'accueil après connexion)
-      // ne serait pas relancé. Contrepartie : après une redirection, page.url() reste l'URL d'origine.
-      const response = await route.fetch();
-      if (response.status() !== 503 || attempt === MAX_ATTEMPTS) {
+      let response;
+      try {
+        // Les redirections sont suivies ici, pas par le navigateur : Playwright n'intercepte pas la requête
+        // qui suit une redirection, donc un 503 sur la page cible (ex. l'accueil après connexion)
+        // ne serait pas relancé. Contrepartie : après une redirection, page.url() reste l'URL d'origine.
+        response = await route.fetch();
+      } catch (error) {
+        // Erreur réseau (connexion coupée, délai dépassé) : on la rend au navigateur comme sans interception.
+        // Sinon la requête resterait en suspens et le test échouerait au bout de son délai, sans explication.
+        annotate('erreur-reseau', `${method} ${url} : ${String(error)}`);
+        await route.abort('failed').catch(() => {}); // page déjà fermée : rien à annuler
+        return;
+      }
+
+      if (response.status() !== 503) {
         await route.fulfill({ response });
         return;
       }
-      test.info().annotations.push({
-        type: 'retry-503',
-        description: `${method} ${url} : site surchargé, tentative ${attempt + 1}/${MAX_ATTEMPTS}`,
-      });
+      if (attempt === MAX_ATTEMPTS) {
+        // Le test va échouer plus loin (élément introuvable…) : le rapport doit dire que la cause est le site.
+        annotate(
+          'site-indisponible',
+          `${method} ${url} : toujours en 503 après ${MAX_ATTEMPTS} tentatives ; ` +
+            "l'échec qui suit vient du site, pas d'une régression",
+        );
+        await route.fulfill({ response });
+        return;
+      }
+      annotate(
+        'retry-503',
+        `${method} ${url} : site surchargé, tentative ${attempt + 1}/${MAX_ATTEMPTS}`,
+      );
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
     }
   });
   await context.route(PRODUCT_PICTURES, (route) => route.abort());
   await context.route(THIRD_PARTY, (route) => route.abort());
+}
+
+/** Ajoute une annotation au rapport du test en cours (ignorée si aucun test n'est en cours, ex. teardown). */
+function annotate(type: string, description: string): void {
+  try {
+    test.info().annotations.push({ type, description });
+  } catch {
+    // Hors d'un test : pas de rapport où écrire.
+  }
 }
