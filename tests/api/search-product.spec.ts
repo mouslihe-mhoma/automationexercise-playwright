@@ -9,7 +9,7 @@ interface Product {
   category: { usertype: { usertype: string }; category: string };
 }
 
-interface SearchBody extends ApiBody {
+interface ProductsBody extends ApiBody {
   products: Product[];
 }
 
@@ -25,27 +25,40 @@ function matchesTerm(product: Product, term: string): boolean {
   );
 }
 
+const label = (product: Product) => `${product.name} [${product.category.category}]`;
+
 // « jean » : correspondance par le nom ; « top » et « tshirt » : certains résultats ne sont trouvés que par la catégorie.
 const terms = ['jean', 'top', 'tshirt'];
 
 test.describe('/api/searchProduct', () => {
   for (const term of terms) {
-    test(`« ${term} » : chaque produit trouvé contient le terme dans son nom ou sa catégorie`, async ({
+    test(`« ${term} » : renvoie tous les produits dont le nom ou la catégorie contient le terme, et seulement eux`, async ({
       api,
     }) => {
-      const { body } = await api.post<SearchBody>('/api/searchProduct', { search_product: term });
+      // Résultat attendu calculé à partir du catalogue complet : rien d'écrit en dur,
+      // le test reste valable si le site ajoute ou retire des produits.
+      const expected = await test.step('produits attendus d’après le catalogue', async () => {
+        const { body } = await api.get<ProductsBody>('/api/productsList');
+        expect(body.responseCode).toBe(200);
+        return body.products.filter((product) => matchesTerm(product, term));
+      });
 
+      // Garde-fou : si aucun produit ne correspond, une recherche vide passerait sans rien prouver.
+      expect(expected, `le catalogue doit contenir des produits « ${term} »`).not.toHaveLength(0);
+
+      const { body } = await api.post<ProductsBody>('/api/searchProduct', { search_product: term });
       expect(body.responseCode).toBe(200);
-      expect(body.products.length, 'la recherche doit trouver au moins un produit').toBeGreaterThan(
-        0,
-      );
 
-      // On liste les produits hors sujet plutôt qu'un simple booléen : en cas d'échec,
-      // le rapport montre directement lesquels posent problème.
-      const unrelated = body.products
-        .filter((product) => !matchesTerm(product, term))
-        .map((product) => `${product.name} [${product.category.category}]`);
-      expect(unrelated, `produits sans rapport avec « ${term} »`).toEqual([]);
+      // Comparaison dans les deux sens : résultats hors sujet (en trop) et produits oubliés (manquants).
+      // Les listes de noms rendent le rapport lisible en cas d'échec.
+      const expectedIds = new Set(expected.map((product) => product.id));
+      const foundIds = new Set(body.products.map((product) => product.id));
+      expect({
+        enTrop: body.products.filter((product) => !expectedIds.has(product.id)).map(label),
+        manquants: expected.filter((product) => !foundIds.has(product.id)).map(label),
+      }).toEqual({ enTrop: [], manquants: [] });
+      // Pas de doublon dans les résultats.
+      expect(body.products).toHaveLength(expected.length);
     });
   }
 });
