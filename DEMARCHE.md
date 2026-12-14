@@ -34,6 +34,11 @@ recherche porte aussi sur la catégorie, pas seulement sur le nom, et qu'une rec
 catalogue alors qu'un paramètre absent renvoie une erreur. Sur les cinq cas proposés, j'ai pris celui qui vérifie
 la pertinence des résultats.
 
+À la fin du projet, j'ai relu chaque test et la skill avec l'agent. La skill a été enrichie avec les erreurs
+rencontrées en route : vérification en mode CI sans relance, listes vérifiées dans les deux sens (rien en trop,
+rien de manquant), assertions positives plutôt qu'une simple absence. Le prochain test profitera de ce qu'on a
+appris sur les précédents.
+
 ## Ce qui a coincé
 
 Le plus intéressant a été le passage en CI. En local, tout passait. En simulant la CI, le test du panier échouait à
