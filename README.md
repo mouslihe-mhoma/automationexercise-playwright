@@ -16,6 +16,9 @@ npm ci
 npx playwright install chromium
 ```
 
+Sous Linux, ajouter `--with-deps` pour installer aussi les bibliothèques système du navigateur (comme la CI) :
+`npx playwright install --with-deps chromium`.
+
 ## Lancer les tests
 
 | Commande                       | Effet                                    |
