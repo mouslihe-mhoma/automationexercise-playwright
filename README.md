@@ -27,13 +27,13 @@ npx playwright install chromium
 
 ## Ce qui est testé
 
-| Fichier                            | Test                                                                               | Type              |
-| ---------------------------------- | ---------------------------------------------------------------------------------- | ----------------- |
-| `tests/api/products-list.spec.ts`  | POST sur la liste des produits est refusé (`responseCode` 405)                     | API, négatif      |
-| `tests/api/search-product.spec.ts` | La recherche ne renvoie que des produits pertinents (`jean`, `top`, `tshirt`)      | API, nominal      |
-| `tests/api/account.spec.ts`        | Cycle de vie d'un compte : création, consultation, suppression, compte introuvable | API, bout en bout |
-| `tests/ui/login.spec.ts`           | Un utilisateur créé par l'API se connecte et voit son nom                          | UI                |
-| `tests/ui/cart.spec.ts`            | Panier : produits, prix, quantité cumulée et totaux                                | UI                |
+| Fichier                            | Test                                                                                          | Type              |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------------- |
+| `tests/api/products-list.spec.ts`  | POST sur la liste des produits est refusé (`responseCode` 405)                                | API, négatif      |
+| `tests/api/search-product.spec.ts` | La recherche ne renvoie que des produits pertinents (`jean`, `top`, `tshirt`)                 | API, nominal      |
+| `tests/api/account.spec.ts`        | Cycle de vie d'un compte : création, consultation, connexion, suppression, compte introuvable | API, bout en bout |
+| `tests/ui/login.spec.ts`           | Un utilisateur créé par l'API se connecte et voit son nom                                     | UI                |
+| `tests/ui/cart.spec.ts`            | Panier : produits, prix, quantité cumulée et totaux                                           | UI                |
 
 ## Structure
 

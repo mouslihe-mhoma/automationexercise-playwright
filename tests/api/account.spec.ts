@@ -6,7 +6,7 @@ interface UserDetailBody extends ApiBody {
   user: Record<string, string | number>;
 }
 
-test.describe('Cycle de vie d’un compte (/api/createAccount, getUserDetailByEmail, deleteAccount)', () => {
+test.describe('Cycle de vie d’un compte (/api/createAccount, getUserDetailByEmail, verifyLogin, deleteAccount)', () => {
   let user: NewUser;
 
   test.beforeEach(() => {
@@ -31,6 +31,8 @@ test.describe('Cycle de vie d’un compte (/api/createAccount, getUserDetailByEm
       });
       expect(body.responseCode).toBe(200);
       // Les noms de champs diffèrent entre l'envoi et la lecture (birth_date → birth_day, etc.).
+      // mobile_number n'est jamais renvoyé par l'API (écart relevé) : il ne peut pas être vérifié ici.
+      // Les accents des données (Montréal, Bâtiment B) vérifient aussi l'encodage aller-retour.
       expect(body.user).toMatchObject({
         name: user.name,
         email: user.email,
@@ -48,6 +50,15 @@ test.describe('Cycle de vie d’un compte (/api/createAccount, getUserDetailByEm
         city: user.city,
         zipcode: user.zipcode,
       });
+    });
+
+    // La consultation ne renvoie pas le mot de passe : seule une connexion prouve qu'il a été enregistré.
+    await test.step('connexion avec les identifiants du compte créé', async () => {
+      const { body } = await api.post('/api/verifyLogin', {
+        email: user.email,
+        password: user.password,
+      });
+      expect(body).toEqual({ responseCode: 200, message: 'User exists!' });
     });
 
     await test.step('suppression', async () => {
