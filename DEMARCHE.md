@@ -45,8 +45,8 @@ les page objects, là où se font les clics.
 Le plus intéressant a été le passage en CI. En local, tout passait. En simulant la CI, le test du panier échouait à
 chaque fois. La trace montrait que l'appel AJAX d'ajout au panier tombait en 503, alors que notre relance ne
 couvrait que l'ouverture des pages. On l'a déplacée au niveau réseau, et j'ai choisi de bloquer les images
-produits : il y en a 34 par page, nos propres tests surchargeaient le site. Il a fallu une deuxième correction pour les
-redirections après la connexion. Ensuite, 10 passages sur 10, et la CI GitHub est passée au premier push. Au
+produits : il y en a 34 par page, nos propres tests surchargeaient le site. Il a fallu une deuxième correction
+pour les redirections après la connexion. Ensuite, 10 passages sur 10, et la CI GitHub est passée au premier push. Au
 deuxième, elle a échoué : le site a renvoyé une page anti-robot aux machines de GitHub. Une relance est passée. Le
 blocage est revenu ensuite sous d'autres formes, dont une où le panier échouait au bout d'une minute sans
 explication. Aujourd'hui, côté API comme navigateur, les tests disent quand l'échec vient du site.
@@ -55,8 +55,9 @@ explication. Aujourd'hui, côté API comme navigateur, les tests disent quand l'
 
 Je n'ai pas testé la recherche vide, ni le fait que `mobile_number` n'est jamais renvoyé par l'API. La relance sur
 503 pourrait en théorie envoyer deux fois un formulaire. Et comme le site est public, la CI dépend de sa
-disponibilité. Le passage quotidien détecte un changement du site même quand le dépôt ne bouge pas, et le message
-d'erreur ou le rapport dit quand c'est le site qui est indisponible.
+disponibilité : il bloque parfois durablement les machines de GitHub, et j'ai choisi de ne pas contourner sa
+protection. Le message d'erreur ou le rapport le dit, et le passage quotidien relance les tests tout seul. Dans une
+vraie équipe, la CI viserait un environnement de test qu'on maîtrise.
 
 Ce que je retiens : un test qui passe en local ne prouve pas grand-chose sur un site aussi instable. La prochaine
 fois, je simulerai la CI dès le premier test.
