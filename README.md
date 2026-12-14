@@ -6,7 +6,7 @@ La démarche et le travail avec l'agent IA sont décrits dans [`DEMARCHE.md`](DE
 
 ## Prérequis
 
-- Node.js 20 ou plus
+- Node.js 20.19+, 22.13+ ou 24+ (minimum requis par ESLint 10 ; la CI utilise Node 22)
 - Accès Internet (les tests visent le site public)
 
 ## Installation
