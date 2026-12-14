@@ -18,6 +18,8 @@ export default defineConfig({
     : [['html', { open: 'never' }], ['list']],
   use: {
     baseURL: 'https://automationexercise.com',
+    // Le site expose des attributs data-qa : page.getByTestId('login-email') les cible directement.
+    testIdAttribute: 'data-qa',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
